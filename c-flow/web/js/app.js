@@ -148,7 +148,7 @@ function renderTraining() {
 
   const start = button(size ? 'Começar com ' + size + (size === 1 ? ' questão' : ' questões') : 'Começar treino',
     'primary', startSession, { symbol: 'arrow', disabled: !size });
-  return el('div', {},
+  return el('div', { class: 'training-layout' },
     hero,
     section('Escolha o modo', '', el('div', { class: 'stack', role: 'group', 'aria-label': 'Modo de estudo' }, modes)),
     filters ? section('Filtrar por assunto', '', filters) : null,
@@ -331,9 +331,9 @@ function renderLibrary() {
       redraw('library-filter');
     });
   filter.querySelector('select').id = 'library-filter';
-  return el('div', {}, heading('Pílulas', 'Micro-resumos por assunto para ler em cerca de 30 segundos.'),
+  return el('div', { class: 'library-layout' }, heading('Pílulas', 'Micro-resumos por assunto para ler em cerca de 30 segundos.'),
     el('div', { class: 'section' }, filter),
-    el('div', { class: 'stack section' }, topics.filter(topic => !libraryFilter || libraryFilter === topic.disciplina)
+    el('div', { class: 'stack section library-grid' }, topics.filter(topic => !libraryFilter || libraryFilter === topic.disciplina)
       .map((topic, index) => {
         const read = el('span', {
           class: 'read-badge', hidden: state.readTopics?.includes(topic.id) ? null : ''

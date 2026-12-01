@@ -44,7 +44,7 @@ export function renderDashboard(state, renderQueue, goToReview) {
     });
   const weekly = [...perDay.values()].reduce((sum, total) => sum + total, 0);
 
-  return el('div', {}, heading('Progresso', 'Seu histórico de estudo e as próximas revisões.'),
+  return el('div', { class: 'dashboard-layout' }, heading('Progresso', 'Seu histórico de estudo e as próximas revisões.'),
     el('div', { class: 'metrics dashboard-metrics' },
       metric(count, 'Respostas', 'blue'), metric(accuracy, 'Taxa de acerto', 'yellow'),
       metric(due, 'Para revisar hoje', 'green'), metric(stats.acerto, 'Acertos com segurança', 'pink')),
