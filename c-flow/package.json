@@ -1,0 +1,27 @@
+{
+  "name": "c-flow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:css": "tailwindcss -i build/tailwind.css -o web/assets/tailwind.css --minify",
+    "dev:cdn": "node build/cdn-preview.mjs",
+    "android:assets": "node build/android.mjs",
+    "android:init": "npm run android:assets && cap add android",
+    "android:sync": "npm run android:assets && cap sync android",
+    "android:open": "cap open android",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.2",
+    "@capacitor/share": "8.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "@tailwindcss/cli": "4.1.18",
+    "esbuild": "0.25.12",
+    "tailwindcss": "4.1.18"
+  }
+}

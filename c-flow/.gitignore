@@ -1,0 +1,12 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+*.lock.tmp
+android/.gradle/
+android/local.properties
+android/app/build/
+.env
+.env.*
+.vercel/

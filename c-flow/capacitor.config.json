@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.modo_onibus.app",
+  "appName": "C-Flow",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false, "captureInput": true }
+}

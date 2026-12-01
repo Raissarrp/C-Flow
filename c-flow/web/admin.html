@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fbf5e9">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <title>Administrar questões | C-Flow</title>
+  <link rel="stylesheet" href="./assets/tailwind.css">
+  <link rel="stylesheet" href="./assets/app.css">
+  <script type="module" src="./js/admin.js"></script>
+</head>
+<body>
+  <div class="shell mx-auto admin">
+    <header class="app-header"><span class="brand">C-Flow</span><a href="./">Voltar ao estudo</a></header>
+    <main>
+      <div class="page-heading">
+        <h1>Importar prova</h1>
+        <p class="subtle">Envie os arquivos, revise o lote e publique as questões que podem ser distribuídas no seu catálogo.</p>
+      </div>
+      <div id="admin-status" class="section" role="status" aria-live="polite"></div>
+      <label class="label">Token administrativo
+        <input id="token" type="password" autocomplete="off" minlength="32" required>
+      </label>
+      <form id="extract-form" class="stack section">
+        <h2>Prova e gabarito</h2>
+        <p class="subtle">Até 4 MB no envio. PDF de prova com texto selecionável e gabarito definitivo em PDF FGV ou TXT A–E.</p>
+        <label class="label">PDF da prova <input name="prova" type="file" accept=".pdf,application/pdf" required></label>
+        <label class="label">Gabarito definitivo <input name="gabarito" type="file" accept=".pdf,.txt,application/pdf,text/plain" required></label>
+        <div class="admin-field-grid">
+          <label class="label">Banca <input name="banca" value="FGV" required maxlength="40"></label>
+          <label class="label">Ano da prova <input name="ano" inputmode="numeric" pattern="[0-9]{4}" required></label>
+          <label class="label">Órgão <input name="orgao" placeholder="Banestes" required maxlength="60"></label>
+          <label class="label">Cargo <input name="cargo" placeholder="Analista de TI" required maxlength="100"></label>
+          <label class="label">Tipo do caderno <input name="caderno" placeholder="Tipo 1" required maxlength="40"></label>
+          <label class="label">Layout da prova
+            <select name="layout"><option value="duas-colunas">Duas colunas</option><option value="simples">Uma coluna</option></select>
+          </label>
+          <label class="label">Páginas do PDF <input name="paginas" placeholder="9-10" required></label>
+          <label class="label">Números das questões <input name="questoes" placeholder="47-51" required></label>
+          <label class="label">Página do gabarito PDF <input name="pagina_gabarito" inputmode="numeric" value="1"></label>
+          <label class="label">Cabeçalho do caderno no gabarito
+            <input name="cabecalho_gabarito" placeholder="Trecho que identifica o caderno">
+          </label>
+        </div>
+        <h2>Disciplina e assunto</h2>
+        <label class="label">ID do assunto <input name="assunto_id" placeholder="sql-banestes" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,119}" required></label>
+        <label class="label">Disciplina <input name="disciplina" placeholder="Banco de Dados" required maxlength="120"></label>
+        <label class="label">Título do assunto <input name="titulo" placeholder="Consultas SQL" required maxlength="180"></label>
+        <label class="label">Pílula teórica
+          <textarea name="pilula" placeholder="Até 4 tópicos em linhas separadas e 1 Exemplo:" required maxlength="2500"></textarea>
+        </label>
+        <label class="label">Contexto comum, se houver
+          <textarea name="contexto" placeholder="Inclua aqui o texto ou as tabelas de apoio da faixa." maxlength="12000"></textarea>
+        </label>
+        <button type="submit" class="primary">Extrair para revisão</button>
+      </form>
+      <div class="section">
+        <label class="label">Ou carregar pacote JSON gerado no PC
+          <input id="json-file" type="file" accept=".json,application/json">
+        </label>
+      </div>
+      <section id="review" class="section stack" hidden>
+        <h2>Revisar e publicar</h2>
+        <p id="extraction-summary" class="subtle"></p>
+        <label class="label">Pacote extraído (JSON editável)
+          <textarea id="editor" class="editor" spellcheck="false"></textarea>
+        </label>
+        <label class="label checkline"><input id="confirmed" type="checkbox"> Conferi caderno, enunciados, contexto, gabarito e permissão de uso.</label>
+        <button id="publish" type="button" class="primary" disabled>Publicar no catálogo</button>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
