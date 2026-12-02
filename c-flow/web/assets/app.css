@@ -215,6 +215,24 @@ progress { width: 100%; height: 9px; display: block; accent-color: var(--rose); 
 .admin .checkline { display: flex; align-items: center; gap: 9px; min-height: 48px; }
 .admin .checkline input { flex: 0 0 20px; height: 20px; }
 .admin-field-grid { display: grid; gap: .625rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.batch-card, .batch-item {
+  display: grid;
+  min-width: 0;
+  gap: .75rem;
+  padding: .875rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.batch-card > label, .batch-item > label { min-width: 0; }
+.batch-checkline { display: flex; align-items: flex-start; gap: .65rem; min-height: 44px; }
+.batch-checkline input { flex: 0 0 20px; width: 20px; height: 20px; margin-top: .15rem; }
+.batch-source { display: inline-flex; align-items: center; min-height: 44px; color: var(--rose); overflow-wrap: anywhere; }
+.batch-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.batch-issues { margin: 0; padding-left: 1.25rem; color: var(--error); }
+.batch-item textarea { min-height: 180px; font: .78rem/1.45 ui-monospace, monospace; }
+.batch-status { padding: .65rem; border-radius: 8px; background: var(--paper); overflow-wrap: anywhere; }
+.batch-progress progress { margin: 0; }
 .admin main { width: min(100%, 68rem); }
 .admin .app-header > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .admin input[type="file"] { max-width: 100%; }
@@ -223,7 +241,50 @@ progress { width: 100%; height: 9px; display: block; accent-color: var(--rose); 
 .dashboard-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .dashboard-disciplines { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
+  html, body { background: var(--paper); }
+  .shell { max-width: 1120px; margin: 0 auto; padding-inline: 2rem; }
+  .app-header { flex-wrap: nowrap; gap: 1rem; padding-inline: 0; }
+  main, .admin main, .shell.admin main {
+    width: 100%;
+    max-width: none;
+    padding: 1.5rem 0 calc(6.75rem + env(safe-area-inset-bottom));
+  }
+  .app-header .bottom-bar {
+    position: static;
+    left: auto;
+    bottom: auto;
+    z-index: auto;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    transform: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+  }
+  .app-header .bottom-bar button {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.75rem;
+    padding: .5rem .75rem;
+    font-size: .875rem;
+    white-space: nowrap;
+  }
+  .app-header .bottom-bar button .icon { width: 1.125rem; height: 1.125rem; }
+  .app-header .bottom-bar button[aria-current="page"] { color: var(--ink); }
+  .library-filter { max-width: 20rem; }
+  .library-grid {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.25rem;
+  }
   .training-layout, .dashboard-layout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

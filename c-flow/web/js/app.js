@@ -332,7 +332,7 @@ function renderLibrary() {
     });
   filter.querySelector('select').id = 'library-filter';
   return el('div', { class: 'library-layout' }, heading('Pílulas', 'Micro-resumos por assunto para ler em cerca de 30 segundos.'),
-    el('div', { class: 'section' }, filter),
+    el('div', { class: 'section library-filter' }, filter),
     el('div', { class: 'stack section library-grid' }, topics.filter(topic => !libraryFilter || libraryFilter === topic.disciplina)
       .map((topic, index) => {
         const read = el('span', {
@@ -442,8 +442,10 @@ async function updateCatalog() {
   let style;
   try {
     const report = await syncCatalog(store);
-    message = report.questions ? report.questions + (report.questions === 1 ? ' questão adicionada.' : ' questões adicionadas.')
-      : 'Nenhuma questão nova neste aparelho.';
+    const changes = [];
+    if (report.questions) changes.push(report.questions + (report.questions === 1 ? ' questão adicionada.' : ' questões adicionadas.'));
+    if (report.updated) changes.push(report.updated + (report.updated === 1 ? ' questão corrigida.' : ' questões corrigidas.'));
+    message = changes.join(' ') || 'Nenhuma questão nova ou correção neste aparelho.';
     if (report.conflicts) message += ' Assuntos incompatíveis com o banco local foram ignorados.';
     if (report.pending) message += ' Toque novamente para baixar os próximos pacotes.';
     style = 'success';

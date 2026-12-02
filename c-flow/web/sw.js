@@ -1,6 +1,6 @@
 // Increment the version when releasing any change to precached files.
 const PREFIX = 'modo-onibus:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const FILES = [
   './index.html',
   './manifest.json',

@@ -2,6 +2,7 @@
 
 import json
 import os
+import secrets
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -18,6 +19,15 @@ class ApiError(Exception):
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+def authorize(headers):
+    token = os.environ.get("CFLOW_ADMIN_TOKEN", "")
+    if len(token) < 32:
+        raise ApiError(503, "Configure um token administrativo com pelo menos 32 caracteres no Vercel.")
+    received = headers.get("Authorization", "").encode()
+    if not secrets.compare_digest(received, ("Bearer " + token).encode()):
+        raise ApiError(401, "Token administrativo inválido.")
 
 
 def send_json(handler, status, document, cors=False):

@@ -3,6 +3,7 @@ export const NOTE_LIMIT = 2000;
 export const FILE_LIMIT = 32 * 1024 * 1024;
 const INTERVALS = [1, 7, 15, 30];
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,119}$/;
+const STABLE_IMPORTED_QUESTION = /^fgv-[a-f0-9]{32}-\d{4}$/;
 const ATTEMPT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const outcomes = ['acerto', 'erro', 'chute'];
 
@@ -147,7 +148,8 @@ export function validateBackup(backup) {
     ensure(question && typeof attempt.id === 'string' && ATTEMPT_ID.test(attempt.id)
       && !attempts.has(attempt.id) && LETTERS.includes(attempt.answer)
       && outcomes.includes(attempt.outcome)
-      && (attempt.answer === question.gabarito) === (attempt.outcome !== 'erro')
+      && ((attempt.answer === question.gabarito) === (attempt.outcome !== 'erro')
+        || STABLE_IMPORTED_QUESTION.test(question.id))
       && validTime(attempt.at) && validDay(attempt.day), 'O backup contém uma tentativa inválida.');
     attempts.add(attempt.id);
   }
@@ -170,12 +172,50 @@ function sameQuestion(a, b) {
     && LETTERS.every(letter => a.alternativas[letter] === b.alternativas[letter]);
 }
 
+export function mergeCatalogPackage(current, incoming, updates = []) {
+  const { bank, report } = mergeBanks(current, incoming);
+  if (!Array.isArray(updates)) throw new Error('Revisões do catálogo inválidas.');
+  const incomingQuestions = new Map(incoming.questoes.map(question => [question.id, question]));
+  const currentQuestions = new Map(current.questoes.map(question => [question.id, question]));
+  const revisions = new Set();
+  report.updated = 0;
+  for (const update of updates) {
+    if (!update || typeof update.id !== 'string' || !ID.test(update.id)
+      || !Number.isSafeInteger(update.revisao) || update.revisao < 2
+      || Object.keys(update).length !== 2 || revisions.has(update.id)
+      || !incomingQuestions.has(update.id) || !currentQuestions.has(update.id)) {
+      throw new Error('Revisão do catálogo inválida.');
+    }
+    revisions.add(update.id);
+  }
+  const byId = new Map(bank.questoes.map((question, index) => [question.id, index]));
+  for (const question of incoming.questoes) {
+    const previous = currentQuestions.get(question.id);
+    if (!previous) continue;
+    if (revisions.has(question.id)) {
+      if (previous.assunto_id !== question.assunto_id) {
+        report.conflitos += 1;
+        continue;
+      }
+      bank.questoes[byId.get(question.id)] = question;
+      report.updated += 1;
+    } else if (!sameQuestion(previous, question)) {
+      report.conflitos += 1;
+    }
+  }
+  validateBank(bank);
+  return { bank, report };
+}
+
 export function mergeBackup(state, input) {
   const backup = validateBackup(input);
   const { bank, report } = mergeBanks(state.bank, backup.banco);
   const mergedQuestions = new Map(bank.questoes.map(question => [question.id, question]));
-  const compatibleIds = new Set(backup.banco.questoes.filter(question =>
-    sameQuestion(mergedQuestions.get(question.id), question)).map(question => question.id));
+  const compatibleIds = new Set(backup.banco.questoes.filter(question => {
+    const currentQuestion = mergedQuestions.get(question.id);
+    return currentQuestion && (sameQuestion(currentQuestion, question)
+      || STABLE_IMPORTED_QUESTION.test(question.id));
+  }).map(question => question.id));
   const attempts = new Map(state.attempts.map(attempt => [attempt.id, attempt]));
   for (const attempt of backup.tentativas) {
     if (!compatibleIds.has(attempt.questionId)) {

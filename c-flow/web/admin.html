@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#fbf5e9">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://*.supabase.co">
   <title>Administrar questões | C-Flow</title>
   <link rel="stylesheet" href="./assets/tailwind.css">
   <link rel="stylesheet" href="./assets/app.css">
   <script type="module" src="./js/admin.js"></script>
+  <script type="module" src="./js/batch-admin.js"></script>
 </head>
 <body>
   <div class="shell mx-auto admin">
@@ -23,6 +24,41 @@
       <label class="label">Token administrativo
         <input id="token" type="password" autocomplete="off" minlength="32" required>
       </label>
+      <section class="section stack" aria-labelledby="batch-title">
+        <h2 id="batch-title">Importação em lote (FGV)</h2>
+        <p class="subtle">Cole a página oficial ou envie PDFs. A extração roda em um worker separado; gabaritos e PDFs enviados ficam privados.</p>
+        <form id="fgv-form" class="stack">
+          <label class="label">Página oficial do concurso
+            <input id="fgv-url" type="url" placeholder="https://conhecimento.fgv.br/concursos/..." required>
+          </label>
+          <button type="submit" class="secondary">Listar cadernos e gabaritos</button>
+        </form>
+        <div id="fgv-list" class="stack" hidden></div>
+        <form id="batch-upload-form" class="stack">
+          <h3>Ou enviar PDFs privados</h3>
+          <div class="admin-field-grid">
+            <label class="label">Concurso <input id="upload-title" required maxlength="240"></label>
+            <label class="label">Ano <input id="upload-year" inputmode="numeric" pattern="(?:19|20)[0-9]{2}" required></label>
+          </div>
+          <label class="label">PDFs (até 8 arquivos, 32 MB cada e 96 MB no lote)
+            <input id="batch-files" type="file" accept=".pdf,application/pdf" multiple required>
+          </label>
+          <div id="upload-files" class="stack"></div>
+          <button type="submit" class="secondary">Preparar PDFs e sugerir agrupamentos</button>
+        </form>
+        <div id="upload-booklets" class="stack" hidden></div>
+      </section>
+      <section id="batch-progress" class="section stack" hidden aria-live="polite">
+        <h2>Progresso do lote</h2>
+        <div id="batch-summary" class="subtle"></div>
+        <div id="batch-jobs" class="stack"></div>
+        <div class="batch-actions">
+          <button id="refresh-batch" type="button" class="secondary">Atualizar progresso e pendências</button>
+          <button id="retry-batch" type="button" class="secondary" hidden>Repetir apenas trabalhos com falha</button>
+        </div>
+        <div id="batch-review" class="stack"></div>
+        <button id="publish-batch" type="button" class="primary" hidden>Confirmar publicação das aprovadas</button>
+      </section>
       <form id="extract-form" class="stack section">
         <h2>Prova e gabarito</h2>
         <p class="subtle">Até 4 MB no envio. PDF de prova com texto selecionável e gabarito definitivo em PDF FGV ou TXT A–E.</p>

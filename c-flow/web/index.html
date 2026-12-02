@@ -19,6 +19,11 @@
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <header class="app-header">
       <div class="brand flex items-center gap-2"><img src="./assets/icon-192.png" width="34" height="34" alt=""><span>C-Flow</span></div>
+      <nav id="navigation" class="bottom-bar grid" aria-label="Navegação principal">
+        <button type="button" data-tab="treinar" aria-current="page" disabled><span data-icon="bolt"></span>Treinar</button>
+        <button type="button" data-tab="pilulas" disabled><span data-icon="book"></span>Pílulas</button>
+        <button type="button" data-tab="progresso" disabled><span data-icon="chart"></span>Progresso</button>
+      </nav>
       <div class="header-actions">
         <span id="offline-status" class="offline-badge"><i></i> Preparando offline</span>
         <button id="theme-toggle" class="icon-button" type="button" aria-label="Ativar tema escuro" title="Ativar tema escuro"></button>
@@ -30,11 +35,6 @@
       <div id="screen"><p class="empty">Carregando banco de estudos…</p></div>
       <noscript>Ative o JavaScript para abrir o banco de estudos local.</noscript>
     </main>
-    <nav id="navigation" class="bottom-bar grid" aria-label="Navegação principal">
-      <button type="button" data-tab="treinar" aria-current="page" disabled><span data-icon="bolt"></span>Treinar</button>
-      <button type="button" data-tab="pilulas" disabled><span data-icon="book"></span>Pílulas</button>
-      <button type="button" data-tab="progresso" disabled><span data-icon="chart"></span>Progresso</button>
-    </nav>
     <dialog id="management-dialog" aria-labelledby="management-title"></dialog>
   </div>
 </body>

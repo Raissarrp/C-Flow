@@ -12,6 +12,26 @@ App de estudo para concursos com baterias de 5 ou 10 questões, pílulas de teor
 
 O painel aceita PDF de prova com texto selecionável e gabarito PDF definitivo em grade FGV ou TXT A–E. Envie os dois arquivos juntos, até 4 MB por requisição. Para arquivos maiores, gere o pacote com o Python no PC e carregue o JSON no painel, com até 3,5 MB por pacote. A extração online sinaliza problemas no lote e exige confirmação antes de publicar. Revise o contexto, o gabarito e as permissões de distribuição dos itens. Os PDFs ficam temporários durante a extração. A interface de administração é servida na web e as operações exigem o token.
 
+## Importação FGV em lote
+
+O fluxo em lote é separado da importação manual, que continua disponível abaixo no painel:
+
+1. Execute `c-flow-supabase.sql` no SQL Editor do projeto. Depois revise e aplique manualmente `supabase/migrations/20261201_batch_import.sql`. A migration instala a fila **Supabase Queues/PGMQ**, tabelas administrativas, RLS sem acesso público e o bucket privado de PDFs. Ela não inclui dados de exemplo e o código não a aplica automaticamente.
+2. No Vercel, mantenha `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `CFLOW_ADMIN_TOKEN`. A chave secreta e o token ficam somente no servidor. O bucket `cflow-private-imports` deve permanecer privado.
+3. Configure um worker Python em uma máquina ou serviço sempre ativo. Instale os requisitos e forneça `SUPABASE_URL` e `SUPABASE_SECRET_KEY` como variáveis de ambiente do worker:
+
+   ```sh
+   python -m pip install -r requirements.txt
+   python -m backend.batch_worker
+   ```
+
+   Para processar uma mensagem e encerrar, use `python -m backend.batch_worker --once`. O worker consome PGMQ, baixa PDFs oficiais somente de hosts FGV permitidos ou objetos privados assinados, aplica limites de tamanho/tempo e registra o resultado por caderno. Se houver erro, o lote guarda o motivo e o administrador pode repetir só os cadernos com falha.
+4. Em **Administrar questões**, cole uma URL `https://conhecimento.fgv.br/concursos/...` para listar provas e gabaritos. Confira cargo, tipo, seção do gabarito e PDF relacionado antes de enfileirar. Alternativamente, selecione PDFs para upload privado; o painel sugere a classificação por nome, e permite relacionar um mesmo gabarito a vários cadernos.
+5. Revise as questões, páginas de origem e pendências. Questões anuladas não são publicadas. Pendências podem ser corrigidas no JSON do item; conteúdo editorial de teoria e comentários é identificado como pendente, sem texto explicativo inventado. Aprove e confirme a publicação. O relatório separa registros novos, repetidos, conflitos e correções.
+6. Dispositivos já sincronizados recebem revisões pelo mesmo catálogo incremental. Para IDs FGV estáveis, o merge atualiza os dados da questão sem substituir o ID ou apagar tentativas e notas locais. A correção é validada para a estrutura do banco, mas a publicação em Supabase e o download num dispositivo real dependem de configurar o ambiente e aplicar a migration.
+
+Para fazer uma prova ponta a ponta, configure um projeto Supabase de teste, aplique os dois SQLs nesse projeto e deixe o worker ativo. Não use dados de produção durante o ensaio. A migration deve ser aplicada manualmente após revisar seus privilégios e políticas.
+
 Reenviar um lote idêntico mantém a mesma versão. O ID gerado identifica banca, ano, órgão, cargo, caderno e número da questão. Use os mesmos metadados e o mesmo ID de assunto em reenvios. Se um ID publicado vier com conteúdo diferente, o servidor rejeita a transação e indica o conflito. Publique apenas o material que você pode disponibilizar para quem possui o endereço do catálogo.
 
 Exemplo de extração online com o caderno de Analista de TI — Desenvolvimento de Sistemas (FGV/Banestes/2021, tipo 1). Use as páginas `9-10` da prova, questões `47-51`, página `1` do gabarito e o layout **Duas colunas**. As questões desse trecho usam tabelas que precisam entrar no campo **Contexto comum**. Os PDFs estão na [página oficial do concurso](https://conhecimento.fgv.br/concursos/banestes21).

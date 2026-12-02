@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import sys
 import unicodedata
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,14 +11,52 @@ from types import SimpleNamespace
 
 import pdfplumber
 
-from extrator_questoes import extract_pdf, format_pill, pack_questions, page_ids, parse_questions, read_answers, validate_bank
+from extrator_questoes import (
+    PAGE_NUMBER, QUESTION, clean_pages, collapse_space, extract_pdf, format_pill, pack_questions, page_ids,
+    parse_questions, read_answers, validate_bank
+)
 
 NUMBERS = re.compile(r"\d{1,4}(?:\s+\d{1,4}){2,}")
 ANSWERS = re.compile(r"[A-E*X-](?:\s+[A-E*X-]){2,}", re.IGNORECASE)
 
 
 def fold(text):
-    return " ".join(unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().casefold().split())
+    ascii_text = unicodedata.normalize("NFKD", text.replace("\ufffd", "")).encode("ascii", "ignore").decode().casefold()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", ascii_text).split())
+
+
+def heading_matches(heading, text):
+    wanted = fold(heading).split()
+    available = fold(text).split()
+    if not wanted:
+        return False
+
+    def close_token(left_text, right_text):
+        if left_text.isdigit() or right_text.isdigit():
+            return False
+        limit = 2 if max(len(left_text), len(right_text)) >= 8 else 1
+        if abs(len(left_text) - len(right_text)) > limit:
+            return False
+        previous = list(range(len(right_text) + 1))
+        for row, left_char in enumerate(left_text, 1):
+            current = [row]
+            for column, right_char in enumerate(right_text, 1):
+                current.append(min(
+                    current[-1] + 1, previous[column] + 1,
+                    previous[column - 1] + (left_char != right_char)
+                ))
+            previous = current
+        return previous[-1] <= limit
+
+    for token in wanted:
+        match = next((index for index, value in enumerate(available) if value == token), None)
+        if match is None:
+            candidates = [index for index, value in enumerate(available) if close_token(token, value)]
+            match = candidates[0] if candidates else None
+        if match is None:
+            return False
+        available.pop(match)
+    return True
 
 
 def required(fields, field, limit=180):
@@ -35,7 +74,7 @@ def pdf_answers(path, page, heading=""):
     if not any(re.search(r"\bdefinitiv[oa]s?\b", fold(line)) for line in lines):
         raise ValueError("A página do PDF precisa identificar um gabarito definitivo. Se necessário, envie o gabarito em TXT.")
     if heading:
-        matches = [index for index, line in enumerate(lines) if fold(heading) in fold(line)]
+        matches = [index for index, line in enumerate(lines) if heading_matches(heading, line)]
         if len(matches) != 1:
             raise ValueError("O cabeçalho do caderno precisa aparecer uma vez na página do gabarito.")
         lines = lines[matches[0] + 1:]
@@ -66,6 +105,66 @@ def pdf_answers(path, page, heading=""):
                            for a, b in zip(lines[last_row + 1:], lines[last_row + 2:])):
         raise ValueError("Há mais de uma grade nesta página. Informe o cabeçalho do caderno.")
     return result
+
+
+def pdf_answers_for_heading(path, heading):
+    if not heading or len(heading) > 240:
+        raise ValueError("Informe o cargo e o tipo para localizar a seção do gabarito.")
+    with pdfplumber.open(path) as pdf:
+        matches = [
+            index + 1 for index, page in enumerate(pdf.pages)
+            if heading_matches(heading, page.extract_text() or "")
+        ]
+    if len(matches) != 1:
+        raise ValueError("A seção do gabarito não foi identificada uma única vez. Confira cargo e tipo.")
+    return matches[0], pdf_answers(path, matches[0], heading)
+
+
+def extract_pdf_with_pages(path, layout="simples", selection=None):
+    if layout not in {"simples", "duas-colunas"}:
+        raise ValueError("Layout de prova inválido.")
+    try:
+        import pdfplumber
+    except ImportError as error:
+        raise ValueError("Instale a dependência com python -m pip install -r requirements.txt.") from error
+    pages = []
+    page_numbers = []
+    empty_pages = []
+    with pdfplumber.open(path) as pdf:
+        if selection and max(selection) > len(pdf.pages):
+            raise ValueError(f"O PDF só tem {len(pdf.pages)} páginas.")
+        for index, page in enumerate(pdf.pages, 1):
+            if selection and index not in selection:
+                continue
+            x0, y0, x1, y1 = page.bbox
+            mid = (x0 + x1) / 2
+            regions = [page] if layout == "simples" else [
+                page.crop((x0, y0, mid, y1)), page.crop((mid, y0, x1, y1))
+            ]
+            columns = []
+            for region in regions:
+                lines = (region.extract_text(x_tolerance=2, y_tolerance=3) or "").splitlines()
+                columns.append([collapse_space(line) for line in lines if line.strip()])
+            if any(columns):
+                pages.append((columns[0], columns[-1], columns))
+                page_numbers.append(index)
+            else:
+                empty_pages.append(index)
+    if not pages:
+        raise ValueError("As páginas selecionadas não têm camada de texto. Faça OCR antes de extrair.")
+    text = clean_pages(pages)
+    page_by_question = {}
+    for page_number, (_, _, columns) in zip(page_numbers, pages):
+        for column in columns:
+            for line in column:
+                if PAGE_NUMBER.fullmatch(line):
+                    continue
+                match = QUESTION.fullmatch(line)
+                if match:
+                    page_by_question.setdefault(int(match.group(1)), page_number)
+    if empty_pages:
+        print("Atenção: páginas sem texto ignoradas: " + ", ".join(map(str, empty_pages)), file=sys.stderr)
+    return text, page_by_question
 
 
 def extract_batch(fields, prova, gabarito):

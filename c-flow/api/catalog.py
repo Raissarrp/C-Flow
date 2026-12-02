@@ -13,7 +13,7 @@ class handler(BaseHTTPRequestHandler):
             if not cursor.isascii() or not cursor.isdigit() or len(cursor) > 16 or int(cursor) >= 2**53:
                 raise ApiError(400, "Versão de catálogo inválida.")
             query = urlencode({
-                "select": "versao,banco", "versao": f"gt.{int(cursor)}", "order": "versao.asc", "limit": 1
+                "select": "versao,banco,atualizacoes", "versao": f"gt.{int(cursor)}", "order": "versao.asc", "limit": 1
             })
             entries = supabase("cflow_pacotes?" + query)
             if not isinstance(entries, list) or len(entries) > 1:

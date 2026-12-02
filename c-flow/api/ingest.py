@@ -1,25 +1,14 @@
 """Extrai PDFs temporários e publica pacotes revisados com autorização administrativa."""
 
 import json
-import os
-import secrets
 from email import policy
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
-from backend.http_api import ApiError, payload, send_json, supabase
+from backend.http_api import ApiError, authorize, payload, send_json, supabase
 from backend.pdf_ingest import extract_batch
 from extrator_questoes import unique_object, validate_bank
-
-
-def authorize(headers):
-    token = os.environ.get("CFLOW_ADMIN_TOKEN", "")
-    if len(token) < 32:
-        raise ApiError(503, "Configure um token administrativo com pelo menos 32 caracteres no Vercel.")
-    received = headers.get("Authorization", "").encode()
-    if not secrets.compare_digest(received, ("Bearer " + token).encode()):
-        raise ApiError(401, "Token administrativo inválido.")
 
 
 def multipart(content_type, raw):
